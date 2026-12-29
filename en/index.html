@@ -6,12 +6,40 @@
 <script>const LOCALE='en-US',CHAPTER='Chapter',MARK='Mark as read',DONE='✓ Read',TAG='Daily Kriya & Gita Practice',COPIED='Copied!';
 const start=new Date(2026,6,1), end=new Date(2028,0,31);
 const ch=d=>((8+Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-start)/864e5))%18+18)%18+1;
-let view=new Date(); if(view<start)view=new Date(start); if(view>end)view=new Date(end);
+
+// Spiritual day: IST, dawn (first light, civil twilight, Govardhan) to dawn. Before dawn, previous day rules.
+function dawnMinutes(y,m,d){
+ const lat=27.49,lon=77.47,zen=96*Math.PI/180;
+ const N=Math.floor((Date.UTC(y,m,d)-Date.UTC(y,0,0))/864e5);
+ const lngHour=lon/15, t=N+((6-lngHour)/24);
+ const M=(0.9856*t)-3.289;
+ let L=M+(1.916*Math.sin(M*Math.PI/180))+(0.020*Math.sin(2*M*Math.PI/180))+282.634; L=(L%360+360)%360;
+ let RA=Math.atan(0.91764*Math.tan(L*Math.PI/180))*180/Math.PI; RA=(RA%360+360)%360;
+ RA+=(Math.floor(L/90)*90-Math.floor(RA/90)*90); RA/=15;
+ const sinDec=0.39782*Math.sin(L*Math.PI/180), cosDec=Math.cos(Math.asin(sinDec));
+ const cosH=(Math.cos(zen)-sinDec*Math.sin(lat*Math.PI/180))/(cosDec*Math.cos(lat*Math.PI/180));
+ if(cosH>1||cosH<-1) return 360;
+ let H=360-Math.acos(cosH)*180/Math.PI; H/=15;
+ const T=H+RA-(0.06571*t)-6.622;
+ let UT=T-lngHour; UT=(UT%24+24)%24;
+ return (UT*60+330)%1440;
+}
+function spiritualToday(){
+ const ist=new Date(Date.now()+330*60000);
+ let y=ist.getUTCFullYear(),m=ist.getUTCMonth(),d=ist.getUTCDate();
+ const mins=ist.getUTCHours()*60+ist.getUTCMinutes();
+ window.__dawn=dawnMinutes(y,m,d);
+ if(mins<window.__dawn){const prev=new Date(Date.UTC(y,m,d-1));y=prev.getUTCFullYear();m=prev.getUTCMonth();d=prev.getUTCDate();}
+ return new Date(y,m,d);
+}
+function dawnLabel(){const dm=Math.round(window.__dawn||360);return Math.floor(dm/60)+':'+String(dm%60).padStart(2,'0')+' IST'}
+
+let view=spiritualToday(); if(view<start)view=new Date(start); if(view>end)view=new Date(end);
 let cur=new Date(view.getFullYear(),view.getMonth(),1);
 const fmt=d=>d.toLocaleDateString(LOCALE,{weekday:'long',year:'numeric',month:'long',day:'numeric'});
 function render(){
- let today=new Date(); let shown=today<start?start:today>end?end:today;
- document.getElementById('today').innerHTML=fmt(shown)+'<h2>'+CHAPTER+' '+ch(shown)+'</h2>';
+ let today=spiritualToday(); let shown=today<start?start:today>end?end:today;
+ document.getElementById('today').innerHTML=fmt(shown)+'<h2>'+CHAPTER+' '+ch(shown)+'</h2><p style="font-size:14px;color:#92400e">Spiritual day: IST, dawn to dawn (Govardhan). Next chapter at first light, about '+dawnLabel()+'</p>';
  let key='read-'+shown.toISOString().slice(0,10);
  let btn=document.getElementById('read'); btn.textContent=localStorage.getItem(key)?DONE:MARK; btn.className=localStorage.getItem(key)?'done':'';
  btn.onclick=()=>{localStorage.getItem(key)?localStorage.removeItem(key):localStorage.setItem(key,1);render()};
@@ -22,7 +50,7 @@ function render(){
  for(let i=0;i<first;i++)cal.innerHTML+='<div></div>';
  let days=new Date(cur.getFullYear(),cur.getMonth()+1,0).getDate();
  for(let d=1;d<=days;d++){let date=new Date(cur.getFullYear(),cur.getMonth(),d);let inR=date>=start&&date<=end;
-  let isT=date.toDateString()==new Date().toDateString();let rd=localStorage.getItem('read-'+date.toISOString().slice(0,10));
+  let isT=date.toDateString()==spiritualToday().toDateString();let rd=localStorage.getItem('read-'+date.toISOString().slice(0,10));
   cal.innerHTML+=`<div onclick="openChapter(${ch(date)})" class="day ${isT?'today':''} ${rd?'read':''}">${d}${inR?'<b>'+ch(date)+'</b>':''}</div>`}
 }
 document.getElementById('prev').onclick=()=>{cur.setMonth(cur.getMonth()-1);render()};
@@ -49,7 +77,7 @@ async function openChapter(n,open=true){
   body.innerHTML='<p><em>'+labels[2]+'</em></p>'+verses.map(v=>'<div class="verse"><b>'+v.chapter+'.'+v.verse+'</b>'+'<div class="sa">'+v.sanskrit.join('<br>')+'</div><div style="font-style:italic;color:#92400e">'+translit(v)+'</div>'+'<div>'+v.translation_besant_1922+'</div></div>').join('');
  }catch(e){body.innerHTML='Could not load the chapter text. Please check your connection and tap again.'}
 }
-window.openChapter=openChapter; setTimeout(()=>{let t=new Date();let st=new Date(2026,6,1),en=new Date(2028,0,31);let sh=t<st?st:t>en?en:t;let c=((8+Math.round((sh-st)/864e5))%18+18)%18+1;openChapter(c,false)},50);
+window.openChapter=openChapter; setTimeout(()=>{let t=spiritualToday();let st=new Date(2026,6,1),en=new Date(2028,0,31);let sh=t<st?st:t>en?en:t;sh=new Date(sh.getFullYear(),sh.getMonth(),sh.getDate());let c=((8+Math.round((sh-st)/864e5))%18+18)%18+1;openChapter(c,false)},50);
 document.getElementById('allChapters').innerHTML=Array.from({length:18},(_,i)=>'<p><button onclick="openChapter('+(i+1)+');document.getElementById(\'reader\').scrollIntoView({behavior:\'smooth\'})">'+(i+1)+'</button></p>').join('');
 </script>
 </body></html>
