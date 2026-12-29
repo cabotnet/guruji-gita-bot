@@ -68,7 +68,7 @@ const map={'ā':'а','ī':'и','ū':'у','ṛ':'ри','ṝ':'ри','ḷ':'ли',
 return t.toLowerCase().replace(/kh|gh|ch|jh|ṭh|ḍh|th|dh|ph|bh|ai|au|./g,m=>map[m]!==undefined?map[m]:m);}
 async function loadGita(){if(GITA)return GITA;let r=await fetch('https://cdn.jsdelivr.net/gh/anki38/gita-verses-dataset@main/data/verses.json');GITA=await r.json();return GITA}
 async function openChapter(n,open=true){
- const labels={en:['Read Chapter','Chapters 1–18','Annie Besant translation (1895/1922), public domain.'],ru:['Читать главу','Главы 1–18','Перевод Энни Безант (1895/1922) на английском, общественное достояние.'],hi:['अध्याय पढ़ें','अध्याय 1–18','संस्कृत मूल और एनी बेसेंट का अंग्रेज़ी अनुवाद (1895/1922), सार्वजनिक डोमेन।']}[MODE];
+ const labels={en:['Read Chapter','Chapters 1–18','Annie Besant translation (1895/1922), public domain.'],ru:['Читать главу','Главы 1–18','Перевод А. Каменской и И. Манциарли (1914), общественное достояние.'],hi:['अध्याय पढ़ें','अध्याय 1–18','संस्कृत मूल और हिंदी अर्थ (gita-verses-dataset, CC BY 4.0)।']}[MODE];
  document.getElementById('readerTitle').textContent=labels[0]+' '+n;
  document.getElementById('allTitle').textContent=labels[1];
  let box=document.getElementById('reader'); if(open)box.open=true;
